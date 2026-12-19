@@ -187,6 +187,75 @@
             color: var(--muted);
         }
 
+        /* ── Новини ── */
+        .news-item {
+            padding: 14px 0;
+            border-bottom: 1px solid var(--rule);
+        }
+
+        .news-item:first-of-type { padding-top: 0; }
+        .news-item:last-of-type { border-bottom: none; }
+
+        .news-date {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .news-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--ink);
+            line-height: 1.4;
+            margin-bottom: 4px;
+        }
+
+        .news-text {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.65;
+        }
+
+        .news-link {
+            display: inline-block;
+            margin-top: 8px;
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+            text-decoration: none;
+            border-bottom: 1px solid var(--rule);
+            padding-bottom: 1px;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .news-link:hover {
+            color: var(--ink);
+            border-color: var(--ink);
+        }
+
+        .news-more {
+            margin-top: 14px;
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: 'DM Mono', monospace;
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+            cursor: pointer;
+            border-bottom: 1px solid var(--rule);
+            padding-bottom: 1px;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .news-more:hover {
+            color: var(--ink);
+            border-color: var(--ink);
+        }
+
         /* ── Courses ── */
         .course-block {
             margin-bottom: 4px;
@@ -816,6 +885,9 @@
             .hero-text h1 { font-size: 20px; }
         }
     </style>
+    <!-- GoatCounter: лічильник відвідувань (невидимий) -->
+    <script data-goatcounter="https://chornomorets.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="page">
@@ -848,6 +920,13 @@
         <a class="zbir-link" href="https://send.monobank.ua/jar/52tDzeCLKA" target="_blank">
             Онукам Адольфівни
         </a>
+    </section>
+
+    <!-- ── Новини ── (дані беруться з news.json) -->
+    <section id="newsSection" hidden>
+        <span class="label">Новини</span>
+        <div id="newsList"></div>
+        <button class="news-more" id="newsMore" type="button" hidden>показати ще</button>
     </section>
 
     <!-- ── Курси ── -->
@@ -1460,6 +1539,74 @@
             el.style.opacity = '1';
         }, 120);
     }
+
+    // Новини з news.json
+    (function () {
+        const SHOW_FIRST = 5;
+        const section = document.getElementById('newsSection');
+        const list = document.getElementById('newsList');
+        const moreBtn = document.getElementById('newsMore');
+
+        function fmtDate(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+            return m ? m[3] + '.' + m[2] + '.' + m[1] : (iso || '');
+        }
+
+        function render(items) {
+            items.forEach((n, i) => {
+                const el = document.createElement('div');
+                el.className = 'news-item';
+                if (i >= SHOW_FIRST) el.hidden = true;
+
+                const d = document.createElement('div');
+                d.className = 'news-date';
+                d.textContent = fmtDate(n.date);
+                el.appendChild(d);
+
+                if (n.title) {
+                    const t = document.createElement('div');
+                    t.className = 'news-title';
+                    t.textContent = n.title;
+                    el.appendChild(t);
+                }
+                if (n.text) {
+                    const x = document.createElement('div');
+                    x.className = 'news-text';
+                    x.textContent = n.text;
+                    el.appendChild(x);
+                }
+                if (n.link) {
+                    const a = document.createElement('a');
+                    a.className = 'news-link';
+                    a.href = n.link;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
+                    a.textContent = (n.linkText || 'детальніше') + ' ↗';
+                    el.appendChild(a);
+                }
+                list.appendChild(el);
+            });
+
+            if (items.length > SHOW_FIRST) {
+                moreBtn.hidden = false;
+                moreBtn.addEventListener('click', () => {
+                    list.querySelectorAll('.news-item[hidden]').forEach(e => e.hidden = false);
+                    moreBtn.hidden = true;
+                });
+            }
+            section.hidden = false;
+        }
+
+        fetch('news.json', { cache: 'no-cache' })
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(data => {
+                const items = (Array.isArray(data) ? data : [])
+                    .slice()
+                    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+                if (items.length) render(items);
+            })
+            .catch(err => console.warn('Новини не завантажились:', err));
+    })();
 
     // Accordion
     function toggle(btn, panelId) {
